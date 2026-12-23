@@ -1,59 +1,21 @@
-import { cors } from "hono/cors";
 import { Hono } from "hono";
-import { HTTPException } from "hono/http-exception";
-import { AuthError } from "@supabase/server";
-import type { Database } from "@template/db";
-import { requireAuth, type UserContext } from "./middleware/auth";
-import { createTodoRoutes } from "./modules/todos/todos.routes";
+import { isAbsolute } from "node:path";
+import { readGraph } from "./graph/git";
 
-type AppOptions = {
-  db: Database | null;
-  corsOrigin: string;
-};
-
-export function createApp({ db, corsOrigin }: AppOptions) {
+export function createGraphApp(repoPath = process.env.GIT_TREE_REPO || process.cwd()) {
   const app = new Hono();
-
-  app.onError((err, c) => {
-    if (err instanceof HTTPException && err.cause instanceof AuthError) {
-      const authError = err.cause;
-      return c.json(
-        { error: authError.message, code: authError.code },
-        (authError.status ?? 401) as 401 | 500,
-      );
-    }
-
-    if (err instanceof HTTPException) {
-      return err.getResponse();
-    }
-
-    return c.json({ error: err.message || "Internal Server Error" }, 500);
+  app.onError((error, c) => {
+    console.error("[git-tree]", error.message);
+    return c.json({ error: `Cannot read repository: ${error.message}` }, 500);
   });
-
-  app.use(
-    "*",
-    cors({
-      origin: corsOrigin,
-      credentials: true,
-    }),
-  );
-
-  const authRoutes = new Hono<UserContext>().get("/me", requireAuth, (c) => {
-    return c.json({
-      user: c.get("dbUser"),
-    });
+  app.get("/healthz", (c) => c.json({ ok: true, service: "git-tree" }));
+  app.get("/api/graph", async (c) => {
+    c.header("Cache-Control", "no-store");
+    const requestedPath = c.req.query("repo");
+    if (requestedPath !== undefined && !isAbsolute(requestedPath.trim())) {
+      return c.json({ error: "Enter the full absolute path to a local Git repository." }, 400);
+    }
+    return c.json(await readGraph(requestedPath?.trim() ?? repoPath));
   });
-
-  const api = new Hono().route("/todos", createTodoRoutes({ db })).route("/auth", authRoutes);
-
-  return app
-    .get("/healthz", (c) =>
-      c.json({
-        ok: true,
-        service: "api",
-      }),
-    )
-    .route("/api", api);
+  return app;
 }
-
-export type AppType = ReturnType<typeof createApp>;

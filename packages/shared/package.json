@@ -4,15 +4,12 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/graph.ts",
+    "./graph": "./src/graph.ts"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json --noEmit",
-    "check": "tsc -p tsconfig.json --noEmit",
-    "test": "vp test"
-  },
-  "dependencies": {
-    "zod": "catalog:"
+    "check": "tsc -p tsconfig.json --noEmit"
   },
   "devDependencies": {
     "typescript": "catalog:",

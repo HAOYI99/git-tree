@@ -1,20 +1,12 @@
 import { serve } from "@hono/node-server";
-import { createDatabase } from "@template/db";
-import { createApp } from "./app";
-import { env } from "./env";
-
-const dbInstance = env.DATABASE_URL ? createDatabase({ url: env.DATABASE_URL }) : null;
-const db = dbInstance?.db ?? null;
-
-const app = createApp({
-  db,
-  corsOrigin: env.CORS_ORIGIN,
-});
+import { createGraphApp } from "./app";
+const app = createGraphApp();
 
 serve(
   {
     fetch: app.fetch,
-    port: env.PORT,
+    port: Number(process.env.PORT || 3000),
+    hostname: "127.0.0.1",
   },
   (info) => {
     console.log(`API listening on http://localhost:${info.port}`);

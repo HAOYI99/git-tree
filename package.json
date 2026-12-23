@@ -1,19 +1,14 @@
 {
-  "name": "vp-full-stack-template",
+  "name": "git-tree",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vp run --filter ./apps/* --parallel dev",
+    "dev": "node scripts/dev.mjs",
     "build": "vp run -r build",
     "check": "vp check",
     "test": "vp run -r test",
-    "ready": "vp check && vp run -r test && vp run -r build",
-    "template:init": "node scripts/init-template.mjs",
-    "entity:add": "vpx scripts/add-entity.ts",
-    "db:generate": "vp run @template/db#db:generate",
-    "db:push": "vp run @template/db#db:push",
-    "db:studio": "vp run @template/db#db:studio"
+    "ready": "vp check && vp run -r test && vp run -r build"
   },
   "devDependencies": {
     "@types/node": "catalog:",

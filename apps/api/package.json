@@ -20,13 +20,8 @@
   },
   "dependencies": {
     "@hono/node-server": "catalog:",
-    "@hono/zod-validator": "catalog:",
-    "@supabase/server": "catalog:",
-    "@template/db": "workspace:*",
     "@template/shared": "workspace:*",
-    "drizzle-orm": "catalog:",
-    "hono": "catalog:",
-    "zod": "catalog:"
+    "hono": "catalog:"
   },
   "devDependencies": {
     "@hono/vite-dev-server": "catalog:",

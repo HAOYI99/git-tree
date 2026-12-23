@@ -7,20 +7,15 @@
     "dev": "vp dev",
     "build": "tsc -b --noEmit && vp build",
     "check": "tsc -b --noEmit",
-    "preview": "vp preview"
+    "preview": "vp preview",
+    "test": "vp test"
   },
   "dependencies": {
     "@tanstack/react-query": "catalog:",
-    "@tanstack/react-router": "catalog:",
-    "@template/db": "workspace:*",
     "@template/shared": "workspace:*",
     "@template/ui": "workspace:*",
-    "hono": "catalog:",
-    "lucide-react": "catalog:",
     "react": "catalog:",
-    "react-dom": "catalog:",
-    "sonner": "catalog:",
-    "zustand": "catalog:"
+    "react-dom": "catalog:"
   },
   "devDependencies": {
     "@tailwindcss/vite": "catalog:",

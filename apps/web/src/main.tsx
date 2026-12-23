@@ -1,8 +1,7 @@
 import * as React from "react";
 import * as ReactDOM from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { RouterProvider } from "@tanstack/react-router";
-import { createAppRouter } from "./router";
+import { App } from "./App";
 import "./styles.css";
 
 const queryClient = new QueryClient({
@@ -14,14 +13,6 @@ const queryClient = new QueryClient({
   },
 });
 
-const router = createAppRouter(queryClient);
-
-declare module "@tanstack/react-router" {
-  interface Register {
-    router: typeof router;
-  }
-}
-
 const rootElement = document.getElementById("root");
 
 if (rootElement && !rootElement.innerHTML) {
@@ -29,7 +20,7 @@ if (rootElement && !rootElement.innerHTML) {
   root.render(
     <React.StrictMode>
       <QueryClientProvider client={queryClient}>
-        <RouterProvider router={router} />
+        <App />
       </QueryClientProvider>
     </React.StrictMode>,
   );
