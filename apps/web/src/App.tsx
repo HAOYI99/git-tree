@@ -37,9 +37,9 @@ import { createDemoGraph } from "./graph/demo";
 import {
   branchScopeLabels,
   filterGraph,
+  layoutGraph,
   refColor,
   type BranchScope,
-  type LayoutMode,
 } from "./graph/layout";
 
 async function fetchGraph(signal: AbortSignal, repositoryPath = ""): Promise<GitGraph> {
@@ -76,11 +76,11 @@ export function App() {
   const [openingRepository, setOpeningRepository] = useState(false);
   const [repositoryError, setRepositoryError] = useState("");
   const [demo, setDemo] = useState(false);
-  const [mode, setMode] = useState<LayoutMode>("radial");
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query);
   const [branchScope, setBranchScope] = useState<BranchScope>("local");
   const [showTags, setShowTags] = useState(false);
+  const [hideMerged, setHideMerged] = useState(false);
   const [selection, setSelection] = useState<Selection | null>(null);
   const [hover, setHover] = useState<Selection | null>(null);
   const [sidebar, setSidebar] = useState(() => window.matchMedia("(min-width: 601px)").matches);
@@ -117,10 +117,11 @@ export function App() {
   });
   const demoGraph = useMemo(() => createDemoGraph(), []);
   const graph = demo ? demoGraph : result.data;
-  const filtered = useMemo(
-    () => (graph ? filterGraph(graph, branchScope, showTags) : null),
-    [graph, branchScope, showTags],
+  const tree = useMemo(
+    () => (graph ? layoutGraph(filterGraph(graph, branchScope, showTags, hideMerged)) : null),
+    [graph, branchScope, showTags, hideMerged],
   );
+  const filtered = tree?.graph ?? null;
   const stats = filtered?.stats;
   const branchCount = (stats?.branches ?? 0) + (stats?.remoteBranches ?? 0);
   const refs = useMemo(
@@ -206,6 +207,10 @@ export function App() {
   };
   const changeBranchScope = (value: BranchScope) => {
     setBranchScope(value);
+    select(null);
+  };
+  const toggleRemoteBranches = (value: boolean) => {
+    setBranchScope(value ? "both" : "local");
     select(null);
   };
   const toggleTags = (value: boolean) => {
@@ -404,7 +409,7 @@ export function App() {
               </span>
               <div>
                 <h1>Branch explorer</h1>
-                <p>Explore how your branches connect.</p>
+                <p>A living tree, rooted in {tree?.mainBranch ?? "your local history"}.</p>
               </div>
               {demo ? <Badge variant="secondary">DEMO</Badge> : null}
             </div>
@@ -465,6 +470,18 @@ export function App() {
                       <label>
                         <input
                           type="checkbox"
+                          checked={hideMerged}
+                          onChange={(event) => {
+                            setHideMerged(event.target.checked);
+                            select(null);
+                          }}
+                        />
+                        <Layers3 size={15} />
+                        Hide merged branches
+                      </label>
+                      <label>
+                        <input
+                          type="checkbox"
                           checked={showTags}
                           onChange={(event) => toggleTags(event.target.checked)}
                         />
@@ -472,7 +489,11 @@ export function App() {
                         Include tags
                       </label>
                     </fieldset>
-                    <p>Counts follow these filters. Shared commits are counted once.</p>
+                    <p>
+                      All local branches are shown by default, merged or not. Remote-only branches
+                      exclude refs matching any local name or tip commit. Remote only source shows
+                      all cached remote refs. Nothing is fetched; shared commits count once.
+                    </p>
                   </div>
                 ) : null}
               </div>
@@ -494,34 +515,20 @@ export function App() {
             <div className="view-breadcrumb">
               <span className="live-dot" />
               {branchScopeLabels[branchScope]}
+              {hideMerged ? " · merged hidden" : ""}
               <ChevronRight size={12} />
               <span>{stats?.totalCommits.toLocaleString() ?? 0} commits</span>
             </div>
-            <fieldset className="layout-toggle">
-              <legend className="sr-only">Graph layout</legend>
-              <label data-active={mode === "radial"}>
-                <input
-                  type="radio"
-                  name="layout"
-                  value="radial"
-                  checked={mode === "radial"}
-                  onChange={() => setMode("radial")}
-                />
-                <Network size={14} />
-                Radial tree
-              </label>
-              <label data-active={mode === "horizontal"}>
-                <input
-                  type="radio"
-                  name="layout"
-                  value="horizontal"
-                  checked={mode === "horizontal"}
-                  onChange={() => setMode("horizontal")}
-                />
-                <GitFork size={14} className="horizontal-icon" />
-                Horizontal
-              </label>
-            </fieldset>
+            <label className="extra-branches-toggle">
+              <input
+                type="checkbox"
+                checked={branchScope !== "local"}
+                onChange={(event) => toggleRemoteBranches(event.target.checked)}
+              />
+              <span title="Add cached remote branches only when neither their name nor tip commit matches a local branch. Local branches stay visible. Does not fetch.">
+                Show remote-only branches
+              </span>
+            </label>
           </div>
           {result.isError && !demo ? (
             <div className="error-banner" role="alert">
@@ -543,10 +550,10 @@ export function App() {
                     Change filters
                   </Button>
                 </div>
-              ) : filtered ? (
+              ) : tree ? (
                 <GraphCanvas
-                  graph={filtered}
-                  mode={mode}
+                  key={`${repositoryPath}:${demo}:${branchScope}:${showTags}:${hideMerged}`}
+                  layout={tree}
                   query={deferredQuery}
                   selection={selection}
                   onSelect={select}
@@ -580,25 +587,25 @@ export function App() {
                 </span>
                 <span>
                   <i className="legend-fork" />
-                  Fork
+                  Branch point
                 </span>
                 <span>
-                  <i className="legend-merge" />
-                  Merge
+                  <i className="legend-leaf" />
+                  Tag leaf
                 </span>
                 <span>
                   <i className="legend-tip" />
                   Branch tip
                 </span>
-                <span className="legend-count">14</span>
-                <span>Folded commits</span>
               </div>
             </div>
             <aside className="inspector" aria-label="Graph inspector">
               {activeNode ? (
                 <NodeDetails
                   node={activeNode}
-                  pinned={selection?.kind === "node" && selection.id === activeNode.id}
+                  branchCommits={
+                    tree?.nodes.find((item) => item.node.id === activeNode.id)?.branchCommits ?? 0
+                  }
                   onCopy={copy}
                   onClose={() => select(null)}
                 />
@@ -643,7 +650,7 @@ export function App() {
                     </div>
                     <div>
                       <strong>{filtered?.nodes.length ?? "—"}</strong>
-                      <span>Topology nodes</span>
+                      <span>Tree junctions</span>
                     </div>
                     <div>
                       <strong>
@@ -689,8 +696,8 @@ export function App() {
                     </span>
                     <strong>Inspect your history</strong>
                     <p>
-                      Hover over a node to trace its ancestry. Select it to keep the details in
-                      view.
+                      Hover over a branch or leaf to inspect its name, commits and ancestry. Move
+                      away to return to this overview.
                     </p>
                   </div>
                   <div className="inspector-bottom">
@@ -846,7 +853,7 @@ export function App() {
               endpoints.
             </p>
             <p>
-              Scroll to zoom, drag the canvas to pan, and use Fit to screen to find your way back.
+              Scroll to zoom, drag the canvas to pan, and use Fit Tree to return to the rooted view.
               Use Tab and Enter to inspect nodes and links. Press Escape to clear your selection.
             </p>
             <p>
@@ -929,12 +936,12 @@ function BranchGroup({
 
 function NodeDetails({
   node,
-  pinned,
+  branchCommits,
   onCopy,
   onClose,
 }: {
   node: GraphNode;
-  pinned: boolean;
+  branchCommits: number;
   onCopy: (value: string) => void;
   onClose: () => void;
 }) {
@@ -943,7 +950,7 @@ function NodeDetails({
   return (
     <>
       <div className="inspector-heading">
-        <span className="eyebrow">{pinned ? "SELECTED COMMIT" : "COMMIT PREVIEW"}</span>
+        <span className="eyebrow">COMMIT PREVIEW</span>
         <Button variant="ghost" size="icon" aria-label="Clear selection" onClick={onClose}>
           <X />
         </Button>
@@ -971,6 +978,13 @@ function NodeDetails({
             </button>
           ))}
         </div>
+        {node.refs.some((ref) => ref.kind === "local" || ref.kind === "remote") ? (
+          <div className="detail-field">
+            <span>BRANCH HISTORY</span>
+            <strong>{branchCommits.toLocaleString()} unique commits</strong>
+            <small>Latest commit shown below. Includes merged history.</small>
+          </div>
+        ) : null}
         <div className="detail-field">
           <span>COMMIT</span>
           <button
@@ -1042,7 +1056,10 @@ function EdgeDetails({
         <h2>
           {edge.collapsedCount} hidden commit{edge.collapsedCount === 1 ? "" : "s"}
         </h2>
-        <p>A continuous thread between two key moments. Endpoints are not included.</p>
+        <p>
+          Folded history carried by this segment, including merged side history. Endpoints are not
+          included; commits are listed in ancestry order.
+        </p>
         <div className="edge-endpoints">
           <code>{from?.id.slice(0, 7)}</code>
           <span>→</span>

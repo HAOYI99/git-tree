@@ -43,20 +43,23 @@ The optional **Explore a demo repository** action loads clearly labeled illustra
 ## Explore
 
 - A white-and-blue workspace keeps the graph, selected branch and inspector visually distinct.
-- Switch between **Radial tree** and **Horizontal** layouts. Multiple roots and every merge-parent connection are preserved.
-- Scroll to zoom, drag the canvas to pan, or use the zoom, fit and reset controls. Graph keyboard shortcuts: `+`, `-`, and `0`.
-- Hover a node to preview its full metadata and all ancestry paths; click to pin it. Click a ref label or a branch in the sidebar to select its commit.
-- Hover or select a numbered edge to inspect every folded commit, in root-to-tip order, with expandable full messages.
+- The tree grows **upward from the bottom center**, with a straight, centered `main` / `master` spine. Sprouts alternate sides at the trunk and keep their side afterward. Disjoint subtree lanes prevent crossings; connected curves share a tangent so upper branches continue smoothly rather than zig-zagging. There are no timeline or radial modes.
+- Scroll to zoom, drag the canvas to pan, or use **Fit Tree** to return the root to the bottom center. Graph keyboard shortcuts: `+`, `-`, and `0`.
+- Hover or keyboard-focus wood, a branch tip or a tag leaf for a compact, read-only tooltip and ancestry highlight. Names and counts are hidden from the canvas otherwise. Move away or press Escape to dismiss it.
+- Tooltips show the name, unique history count and folded segment count without action buttons. Click a node or leaf to pin full metadata and copy controls in the inspector; click wood to inspect its folded commits and expandable messages.
 - Search references or a commit hash. `Ctrl+K` / `Cmd+K` focuses search; `Escape` clears selection.
-- **Filters** offers **Local only** (default), **Remote only**, or **Local + remote**. Tags remain hidden by default; **Include tags** adds their histories when needed.
+- **All local branches** are shown by default, both merged and unmerged, including separate named roots. Detached HEAD and internal refs do not seed history.
+- **Show remote-only branches** adds cached remote refs only when neither their name (after the remote prefix) nor their tip commit matches an existing local branch. Thus `origin/feature/x` and `SPSD/feature/x` do not duplicate local `feature/x`, even when the local branch has unpushed commits. Switching this off never removes local branches.
+- **Hide merged branches** is a separate **Filters** option, off by default. It hides branch tips already in main/master's ancestry, retaining the trunk and named checked-out branch. A hidden local branch cannot reappear through its remote alias.
+- **Filters** also supports **Local only**, **Remote only**, and **Local + remote**. The combined view adds only remote-only branches; the explicit Remote only view shows all cached remote refs. No filter fetches from a remote.
+- Tags remain off by default. **Include tags** renders small, pointed SVG leaves with veins and stems at their exact commit, including tags inside folded history. Hover or focus a leaf for its tag name, hash, message and date.
 - Commit totals, folded-commit counts, branch/tag counts and collapse percentages follow the selected histories. Shared ancestry is counted once by commit ID, including commits inside folded edges; **Local + remote** is a union, not the sum of two potentially overlapping totals.
-- Remote-only mode does not pull in unpublished local HEAD history. Detached HEAD is included in local modes; HEAD is highlighted in any mode when its commit belongs to the selected history.
+- Detached HEAD never adds unnamed history. HEAD is highlighted with blue wood and a glow when its commit is already on a displayed branch.
 - Internal `refs/*` namespaces (such as tool checkpoints) are hidden in the explorer, along with histories reachable only from those refs. The raw API still retains all refs and unfiltered stats for exact topology extraction.
 - Select the hash or ref copy controls to copy the full value. Clipboard failures are reported.
 
-Label text stays readable when zooming. Collision-separated label boxes and leader lines prevent overlapping branch names. Very large histories may require panning or zooming to inspect all detail.
-
-At overview scale, node markers stay compact and commit-count badges are hidden to keep the tree readable. Zoom in to reveal the counts, or hover/select an edge to see its count and folded history at any scale.
+The preview contains only wood, junctions and enabled tag leaves; it has no permanent branch-name pills or commit-count badges. Small, collision-aware Base UI tooltips stay beside the hovered/focused element without intercepting interaction. The shared shadcn components use Base UI exclusively. All branch names remain accessible in the sidebar. Tags fan out from their exact attachment points without stretching existing wood.
+Wood width follows the square root of the unique commit weight in its subtree, with a fuller, continuously tapering trunk base and small branch collars. Side boughs curve outward before curling upward into rounded tip buds; their compact proportions and deterministic variations keep the silhouette organic without changing branch order. HEAD's path is blue with a subtle glow; other boughs use quieter blue tones.
 
 ## Exact graph contraction
 
@@ -72,7 +75,9 @@ At overview scale, node markers stay compact and commit-count badges are hidden 
 
 For each retained node and each parent, it walks backward to the nearest retained ancestor. Only intermediate commits are folded. Edges point **ancestor to descendant**, and each carries its exact `collapsedCount` and hidden commit metadata. Distinct paths between the same retained endpoints remain separate edges with unique IDs.
 
-The layout uses a first-parent spanning forest for positioning. Radial mode grows each branch relative to its parent, then deterministically relaxes spacing so long fork/merge histories do not collapse into overlapping spokes. The tree backbone uses solid curves; **all** remaining merge links are overlaid as lighter dashed connections. Horizontal mode lays the branching forest left to right. Ancestry highlighting follows the full DAG, not only the layout tree. The layout and SVG pan/zoom are custom and dependency-free: this was chosen instead of D3 to honor the MIT/Apache-only runtime dependency requirement (D3 uses ISC).
+The API retains the full contracted DAG. The explorer makes a separate **first-parent tree projection** through named branch tips and enabled tags, retaining roots and actual splits while folding noisy merge junctions. Merged side history is assigned once to a downstream segment in topological order: the union of visible commits and folded segment commits is exactly the selected history, without duplicates. Folded segment lists can therefore include merged side history, not just a single linear chain. Ancestry highlighting follows the displayed wood back to its root; the API still exposes every original merge-parent connection.
+
+`main` takes priority over `master`; if neither exists, a matching remote default name, the named checked-out branch, or an available branch anchors the trunk. Separate roots are not connected by invented Git edges. All curves, tapered polygons, leaves, layout and pan/zoom use the existing dependency-free SVG renderer. No D3 is used.
 
 ### API
 
@@ -132,7 +137,7 @@ apps/
   web/
     src/App.tsx               Explorer, search, filters and inspector
     src/graph/GraphCanvas.tsx  Interactive SVG rendering and viewport
-    src/graph/layout.ts       Radial/Cartesian DAG positioning and ancestry
+    src/graph/layout.ts       Active-branch filtering, exact tree projection and upward wood layout
     src/graph/demo.ts          Explicit opt-in example
 packages/
   shared/src/graph.ts          Shared API types

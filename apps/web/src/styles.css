@@ -584,46 +584,14 @@ input[type="radio"] {
   color: var(--muted-foreground);
   font-weight: 400;
 }
-.layout-toggle {
+.extra-branches-toggle {
   display: inline-flex;
-  gap: 3px;
-  padding: 3px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: #edf1f7;
-  flex-shrink: 0;
-}
-.layout-toggle label {
-  position: relative;
-  padding: 7px 12px;
-  display: flex;
-  gap: 7px;
   align-items: center;
-  border-radius: 5px;
+  gap: 7px;
   color: var(--muted-foreground);
   font-size: 11px;
-  font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
-  border: 1px solid transparent;
-}
-.layout-toggle label[data-active="true"] {
-  background: var(--background);
-  color: var(--primary);
-  border-color: var(--border);
-  box-shadow: 0 1px 3px #1e3a5f0a;
-}
-.layout-toggle label:has(input:focus-visible) {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
-}
-.layout-toggle input {
-  position: absolute;
-  opacity: 0;
-  width: 1px;
-  height: 1px;
-}
-.horizontal-icon {
-  transform: rotate(90deg);
 }
 .explorer-area {
   display: flex;
@@ -651,6 +619,23 @@ input[type="radio"] {
   position: relative;
   background: #fcfdff;
   overflow: hidden;
+}
+.organic-canvas {
+  background: radial-gradient(ellipse at 50% 88%, #edf4fb 0, #f8fbff 43%, #ffffff 85%);
+}
+.tree-joint [role="button"],
+.tag-leaf-badge {
+  cursor: pointer;
+}
+.tree-joint [role="button"]:focus-visible,
+.tag-leaf-badge:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 4px;
+}
+.tag-leaf-badge:hover .leaf-blade,
+.tag-leaf-badge:focus-visible .leaf-blade {
+  stroke: var(--primary);
+  stroke-width: 2;
 }
 .canvas-heading {
   position: absolute;
@@ -786,6 +771,12 @@ input[type="radio"] {
   height: 29px;
   border-radius: 5px;
 }
+.zoom-controls button[aria-label="Fit Tree"] {
+  width: auto;
+  padding: 0 9px;
+  gap: 6px;
+  font-size: 11px;
+}
 .zoom-controls > span {
   min-width: 39px;
   text-align: center;
@@ -846,6 +837,12 @@ input[type="radio"] {
   border: 1.5px solid #0e8196;
   border-radius: 1px;
   transform: rotate(45deg);
+}
+.legend-leaf {
+  background: #edf8f7;
+  border: 1px solid #72a9a9;
+  border-radius: 8px 0;
+  transform: rotate(-25deg);
 }
 .legend-tip {
   border: 1.5px solid var(--primary);
@@ -1659,7 +1656,7 @@ input[type="radio"] {
   .view-breadcrumb > span:last-child {
     display: none;
   }
-  .layout-toggle label {
+  .extra-branches-toggle {
     padding: 6px 8px;
     font-size: 10px;
     gap: 5px;
